@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use crate::day01::util::read_lines;
 
@@ -15,15 +15,11 @@ pub fn run() -> usize {
     }
 
     let mut a: Vec<(&usize, &usize)> = counted.iter().map(|(k, v)| (k, v)).collect();
-    a.sort_by(|(k1, v1), (k2, v2)| v1.cmp(v2));
+    a.sort_by(|(_, v1), (_, v2)| v1.cmp(v2));
 
     let (first, _) = a.get(a.len() - 1).unwrap();
     let (second, _) = a.get(a.len() - 2).unwrap();
     let (third, _) = a.get(a.len() - 3).unwrap();
-
-    // println!("{:?}", a.get(a.len() - 1).unwrap());
-    // println!("{:?}", a.get(a.len() - 2).unwrap());
-    // println!("{:?}", a.get(a.len() - 3).unwrap());
 
     *first * *second * *third
 }
