@@ -22,12 +22,4 @@ impl<T> Matrix<T> {
 
         Some(&self.data[row * self.cols + col])
     }
-
-    pub(super) fn get_mut(&mut self, row: usize, col: usize) -> Option<&mut T> {
-        if row >= self.rows || col >= self.cols {
-            return None;
-        }
-
-        Some(&mut self.data[row * self.cols + col])
-    }
 }

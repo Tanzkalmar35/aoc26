@@ -1,4 +1,4 @@
-use std::{collections::HashMap, str::Lines};
+use std::collections::HashMap;
 
 use crate::{day03::matrix, util::read_lines};
 
