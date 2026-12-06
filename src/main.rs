@@ -13,18 +13,30 @@ use crossterm::{
 mod day01;
 mod day02;
 mod day03;
+mod day04;
 mod util;
 
-const PREFIXES: [&str; 6] = [
+const PREFIXES: [&str; 8] = [
     "Day 01-1: ",
     "Day 01-2: ",
     "Day 02-1: ",
     "Day 02-2: ",
     "Day 03-1: ",
     "Day 03-2: ",
+    "Day 04-1: ",
+    "Day 04-2: ",
 ];
 
 fn main() -> std::io::Result<()> {
+    // println!("Day 01-1: {}", day01::p1::run());
+    // println!("Day 01-2: {}", day01::p2::run());
+    // println!("Day 02-1: {}", day02::p1::run());
+    // println!("Day 02-2: {}", day02::p2::run());
+    // println!("Day 03-1: {}", day03::p1::run());
+    // println!("Day 03-2: {}", day03::p2::run());
+    // println!("Day 04-1: {}", day04::p1::run());
+    // println!("Day 04-2: {}", day04::p2::run());
+
     let (tx, rx) = mpsc::channel();
     let mut handles = Vec::new();
 
@@ -70,6 +82,8 @@ fn main() -> std::io::Result<()> {
     spawn_task!(3, day02::p2::run());
     spawn_task!(4, day03::p1::run());
     spawn_task!(5, day03::p2::run());
+    spawn_task!(6, day04::p1::run());
+    spawn_task!(7, day04::p2::run());
 
     drop(tx);
 
