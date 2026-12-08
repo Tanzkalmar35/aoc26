@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use regex::Regex;
 
@@ -30,9 +30,9 @@ pub fn run() -> usize {
         res.insert(r, window.to_vec());
     }
 
-    for (k, v) in &res {
-        println!("{k}: {:?}", v);
-    }
+    // for (k, v) in &res {
+    //     println!("{k}: {:?}", v);
+    // }
 
     res.keys().sum()
 }

@@ -40,7 +40,7 @@ fn main() {
     // println!("Day 04-1: {}", day04::p1::run());
     // println!("Day 04-2: {}", day04::p2::run());
     println!("Day 05-1: {}", day05::p1::run());
-    // println!("Day 05-2: {}", day05::p2::run());
+    println!("Day 05-2: {}", day05::p2::run());
 
     // let (tx, rx) = mpsc::channel();
     // let mut handles = Vec::new();
