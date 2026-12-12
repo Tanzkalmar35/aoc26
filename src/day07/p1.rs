@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, vec};
 
 use crate::util::read_lines;
 
@@ -9,7 +9,7 @@ enum PosInfo {
     OffsetOf(String, isize, isize), // base, offset_x, offset_y
 }
 
-pub fn run() -> usize {
+pub fn run() -> (isize, isize) {
     let lines = read_lines("./src/day07/input.txt").unwrap();
     let mut positions: HashMap<String, Vec<PosInfo>> = HashMap::new();
 
@@ -31,7 +31,7 @@ pub fn run() -> usize {
             }
             "is between" => {
                 // "D is between E and B"
-                let info = PosInfo::InBetween(parts[3].to_string(), parts[4].to_string());
+                let info = PosInfo::InBetween(parts[3].to_string(), parts[5].to_string());
                 positions
                     .entry(label)
                     .and_modify(|infos| infos.push(info.clone()))
@@ -52,17 +52,56 @@ pub fn run() -> usize {
         }
     }
 
-    0
+    backtrace_from(positions)
 }
 
-fn backtrace_from(node: String, dict: HashMap<String, Vec<PosInfo>>) -> (isize, isize) {
-    let shovel_entry = dict.get(&node).unwrap();
-    let mut next_to_solve = shovel_entry;
-    let mut solution: Option<(isize, isize)> = None;
+fn backtrace_from(dict: HashMap<String, Vec<PosInfo>>) -> (isize, isize) {
+    let mut solved: HashMap<String, (isize, isize)> = HashMap::new();
+    let mut remaining = dict.clone();
 
-    while solution.is_none() {
-        match next_to_solve.po
+    for (label, pos_infos) in dict {
+        for info in pos_infos {
+            match info {
+                PosInfo::Coords(x, y) => {
+                    solved.insert(label.clone(), (x, y));
+                    remaining.remove(&label);
+                    break;
+                }
+                _ => continue,
+            }
+        }
     }
 
-    (0, 0)
+    while !remaining.is_empty() {
+        for (label, pos_info) in remaining.clone() {
+            for info in pos_info {
+                match info {
+                    PosInfo::OffsetOf(base, offset_x, offset_y) => {
+                        if let Some((x, y)) = solved.get(&base) {
+                            let comp_x = x + offset_x;
+                            let comp_y = y + offset_y;
+                            solved.insert(label.clone(), (comp_x, comp_y));
+                            remaining.remove(&label);
+                        }
+                    }
+                    PosInfo::InBetween(p1, p2) => {
+                        if let Some((x1, y1)) = solved.get(&p1)
+                            && let Some((x2, y2)) = solved.get(&p2)
+                        {
+                            let comp_x = x1 + ((x2 - x1) / 2);
+                            let comp_y = y1 + ((y2 - y1) / 2);
+                            solved.insert(label.clone(), (comp_x, comp_y));
+                            remaining.remove(&label);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if label == "SHOVEL" && solved.contains_key("SHOVEL") {
+                return *solved.get("SHOVEL").unwrap();
+            }
+        }
+    }
+
+    *solved.get("SHOVEL").unwrap()
 }

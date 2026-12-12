@@ -21,5 +21,5 @@ fn main() {
     // println!("Day 06-1: {}", day06::p1::run());
     // println!("Day 06-2: {:?}", day06::p2::run());
     println!("Day 07-1: {:?}", day07::p1::run());
-    // println!("Day 07-2: {:?}", day07::p2::run());
+    println!("Day 07-2: {:?}", day07::p2::run());
 }
