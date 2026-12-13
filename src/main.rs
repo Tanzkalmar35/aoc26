@@ -5,6 +5,7 @@ mod day04;
 mod day05;
 mod day06;
 mod day07;
+mod day08;
 mod util;
 
 fn main() {
@@ -22,4 +23,6 @@ fn main() {
     println!("Day 06-2: {:?}", day06::p2::run());
     println!("Day 07-1: {:?}", day07::p1::run());
     println!("Day 07-2: {:?}", day07::p2::run());
+    println!("Day 08-1: {:?}", day08::p1::run());
+    println!("Day 08-2: {:?}", day08::p2::run());
 }
