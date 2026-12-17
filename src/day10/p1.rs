@@ -1,24 +1,21 @@
 use std::{
-    collections::VecDeque,
+    cmp::Reverse,
+    collections::BinaryHeap,
     fs::File,
     io::{self, BufRead},
-    rc::Rc,
     vec,
 };
 
-#[derive(Clone, Debug, PartialEq)]
-struct MazeNode {
-    x: usize,
-    y: usize,
-    parent: Option<Rc<MazeNode>>,
-}
+pub type Pos = (usize, usize);
+
+const WALL: char = '#';
 
 pub fn run() -> usize {
     let mazes = parse_input("./src/day10/input.txt");
     let mut res = 1;
 
     for maze in mazes {
-        res = res * solve(maze)
+        res = res * solve_astar(maze)
     }
 
     res
@@ -41,126 +38,114 @@ pub fn parse_input(path: &str) -> Vec<Vec<Vec<char>>> {
     res
 }
 
-fn solve(maze: Vec<Vec<char>>) -> usize {
-    let starting_points = find_starting_points(&maze);
-    let mut res = 0;
+fn solve_astar(maze: Vec<Vec<char>>) -> usize {
+    let mut starts = vec![];
+    let mut ends = vec![];
 
-    for (start_x, start_y) in starting_points {
-        // BFS
-        let mut frontier: VecDeque<Rc<MazeNode>> = VecDeque::new();
-        let mut found_shelter: Option<Rc<MazeNode>> = None;
-
-        let starting_node = Rc::new(MazeNode {
-            x: start_x,
-            y: start_y,
-            parent: None,
-        });
-        frontier.push_back(Rc::clone(&starting_node));
-
-        while found_shelter.is_none() {
-            if frontier.is_empty() {
-                panic!("No solution found!")
-            }
-
-            let node = frontier.pop_front().unwrap();
-
-            // Right next
-            let right_node = Rc::new(MazeNode {
-                x: node.x + 1,
-                y: node.y,
-                parent: Some(Rc::clone(&node)),
-            });
-            let right = maze[right_node.x][right_node.y];
-            if right == '.' {
-                frontier.push_back(right_node)
-            } else if right == 'S' {
-                found_shelter = Some(right_node);
-                break;
-            }
-
-            // Left next
-            let left_node = Rc::new(MazeNode {
-                x: node.x - 1,
-                y: node.y,
-                parent: Some(Rc::clone(&node)),
-            });
-            let right = maze[left_node.x][left_node.y];
-            if right == '.' {
-                frontier.push_back(left_node)
-            } else if right == 'S' {
-                found_shelter = Some(left_node);
-                break;
-            }
-
-            // Top next
-            let top_node = Rc::new(MazeNode {
-                x: node.x,
-                y: node.y + 1,
-                parent: Some(Rc::clone(&node)),
-            });
-            let right = maze[top_node.x][top_node.y];
-            if right == '.' {
-                frontier.push_back(top_node)
-            } else if right == 'S' {
-                found_shelter = Some(top_node);
-                break;
-            }
-
-            // Bottom next
-            let bottom_node = Rc::new(MazeNode {
-                x: node.x,
-                y: node.y - 1,
-                parent: Some(Rc::clone(&node)),
-            });
-            let right = maze[bottom_node.x][bottom_node.y];
-            if right == '.' {
-                frontier.push_back(bottom_node)
-            } else if right == 'S' {
-                found_shelter = Some(bottom_node);
-                break;
-            }
-        }
-
-        let opt_path = backtrace(&starting_node, found_shelter.as_ref().unwrap());
-        res = res + opt_path.len();
-    }
-
-    println!("{res}");
-
-    res
-}
-
-fn find_starting_points(maze: &Vec<Vec<char>>) -> Vec<(usize, usize)> {
-    let mut res = vec![];
-
-    for (i, row) in maze.iter().enumerate() {
-        for (j, _) in row.iter().enumerate() {
-            if maze[i][j] == '@' {
-                if res.contains(&(i, j)) {
+    for (x, row) in maze.iter().enumerate() {
+        for (y, _) in row.iter().enumerate() {
+            let pos = (x, y);
+            if maze[x][y] == '@' {
+                if starts.contains(&pos) {
                     continue;
                 } else {
-                    res.push((i, j));
+                    starts.push(pos);
+                }
+            } else if maze[x][y] == 'S' {
+                if ends.contains(&pos) {
+                    continue;
+                } else {
+                    ends.push(pos);
                 }
             }
         }
     }
 
+    let mut res = 0;
+    let mut tmp = 0;
+
+    for start in &starts {
+        for end in &ends {
+            if let Some(path) = astar(start.clone(), end.clone(), &maze) {
+                if tmp == 0 {
+                    tmp = path.len() - 1;
+                } else if path.len() - 1 < tmp {
+                    tmp = path.len() - 1;
+                }
+            }
+        }
+
+        res = res + tmp;
+        tmp = 0;
+    }
+
     res
 }
 
-fn backtrace(start: &Rc<MazeNode>, end: &Rc<MazeNode>) -> Vec<Rc<MazeNode>> {
-    let mut path = vec![];
-    let mut current = Some(Rc::clone(end));
-
-    while let Some(node) = current {
-        if Rc::ptr_eq(&node, start) {
-            break;
-        }
-
-        current = node.parent.clone();
-        path.push(node);
+/// Finds a shortest path from `start` to `end` using A* with 4-way movement.
+///
+/// Returns the path including both endpoints, or `None` if there is no path
+/// or either endpoint is out of bounds or a wall. Rows may differ in length.
+pub fn astar(start: Pos, end: Pos, maze: &Vec<Vec<char>>) -> Option<Vec<Pos>> {
+    let open = |(r, c): Pos| {
+        maze.get(r)
+            .and_then(|row| row.get(c))
+            .is_some_and(|&ch| ch != WALL)
+    };
+    if !open(start) || !open(end) {
+        return None;
     }
 
-    path.reverse();
-    path
+    // Manhattan distance never overestimates on a 4-way grid with unit steps.
+    let h = |(r, c): Pos| r.abs_diff(end.0) + c.abs_diff(end.1);
+
+    let mut g: Vec<Vec<usize>> = maze.iter().map(|row| vec![usize::MAX; row.len()]).collect();
+    let mut parent: Vec<Vec<Option<Pos>>> = maze.iter().map(|row| vec![None; row.len()]).collect();
+
+    // Min-heap of (f, h, g, position). Ties on f favor cells nearer the goal.
+    let mut heap = BinaryHeap::new();
+    g[start.0][start.1] = 0;
+    heap.push(Reverse((h(start), h(start), 0, start)));
+
+    while let Some(Reverse((_, _, cost, pos))) = heap.pop() {
+        if pos == end {
+            let mut path = vec![end];
+            let mut current = end;
+            while let Some(prev) = parent[current.0][current.1] {
+                path.push(prev);
+                current = prev;
+            }
+            path.reverse();
+            return Some(path);
+        }
+
+        // Skip stale entries left behind when a cheaper route was found.
+        if cost > g[pos.0][pos.1] {
+            continue;
+        }
+
+        let (r, c) = pos;
+        // wrapping_sub turns -1 into a huge index, which `open` rejects.
+        let neighbors = [
+            (r.wrapping_sub(1), c),
+            (r + 1, c),
+            (r, c.wrapping_sub(1)),
+            (r, c + 1),
+        ];
+
+        for next in neighbors {
+            if !open(next) {
+                continue;
+            }
+            let next_cost = cost + 1;
+            if next_cost < g[next.0][next.1] {
+                g[next.0][next.1] = next_cost;
+                parent[next.0][next.1] = Some(pos);
+                let est = h(next);
+                heap.push(Reverse((next_cost + est, est, next_cost, next)));
+            }
+        }
+    }
+
+    None
 }
